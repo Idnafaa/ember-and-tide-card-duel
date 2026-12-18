@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ember &amp; Tide — a card duel</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>◆</text></svg>">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <div id="table" aria-label="Ember and Tide card duel table">
+    <div id="felt"></div>
+    <canvas id="fx"></canvas>
+
+    <header id="topbar">
+      <div class="brand">
+        <span class="suit-ember">◆</span> EMBER <span class="amp">&amp;</span>
+        <span class="suit-tide">●</span> TIDE
+      </div>
+      <div id="roundBadge">ROUND 1</div>
+      <div class="topbtns">
+        <button id="helpBtn" title="How to play (H)">? Help</button>
+        <button id="soundBtn" title="Sound on/off (M)">♪ Sound</button>
+        <button id="restartBtn" title="New duel (R)">↻ New duel</button>
+      </div>
+    </header>
+
+    <!-- Captain Vesk: panel, face-down hand, deck -->
+    <section id="foeZone" class="zone">
+      <div class="duelist" id="foeCard">
+        <div class="avatar foeAvatar">♞</div>
+        <div class="duelistInfo">
+          <div class="duelistName">CAPTAIN VESK <span class="tag" id="foeTag">AI · NORMAL</span></div>
+          <div class="hpbar">
+            <div class="hpfill foeFill" id="foeHpFill"></div>
+            <span class="hptext" id="foeHpText">30 / 30 HP</span>
+          </div>
+          <div class="substats">
+            <span id="foeShield" class="shieldPill">🛡 0</span>
+            <span id="foeEnergy" class="energyPill">⚡ 3</span>
+            <span id="foeLast" class="lastPill">last suit —</span>
+          </div>
+        </div>
+      </div>
+      <div id="foeHand" class="hand foeHand" aria-label="Opponent hand"></div>
+      <div class="deckPile" id="foeDeck">
+        <div class="deckBack"></div>
+        <span id="foeDeckCount">35</span>
+      </div>
+    </section>
+
+    <!-- Arena: last card each side, banner and log in the middle -->
+    <section id="arena">
+      <div id="playedFoe" class="playedSlot"></div>
+      <div id="centerMsg">
+        <div id="banner"></div>
+        <div id="logLine">Play cards, then end your turn.</div>
+        <div id="advantageHint">◆ Ember beats ▲ Thorn · ▲ Thorn beats ● Tide · ● Tide beats ◆ Ember · ★ Star is wild</div>
+      </div>
+      <div id="playedYou" class="playedSlot"></div>
+    </section>
+
+    <!-- You: deck, face-up hand, panel -->
+    <section id="youZone" class="zone">
+      <div class="deckPile" id="youDeck">
+        <div class="deckBack"></div>
+        <span id="youDeckCount">35</span>
+      </div>
+      <div id="youHand" class="hand youHand" aria-label="Your hand"></div>
+      <div class="duelist" id="youCard">
+        <div class="avatar youAvatar">♜</div>
+        <div class="duelistInfo">
+          <div class="duelistName">YOU <span class="tag gold" id="scoreTag">SCORE 0</span></div>
+          <div class="hpbar">
+            <div class="hpfill youFill" id="youHpFill"></div>
+            <span class="hptext" id="youHpText">30 / 30 HP</span>
+          </div>
+          <div class="substats">
+            <span id="youShield" class="shieldPill">🛡 0</span>
+            <span id="youEnergy" class="energyPill">⚡ 3 / 3</span>
+            <span id="comboPill" class="comboPill">combo ×0</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="actionBar">
+      <div id="energyOrbs" aria-label="Your energy"></div>
+      <button id="endTurnBtn">END TURN <span class="keyHint">Enter ↵</span></button>
+      <div id="turnHint">Click a card or press 1–5 to play it</div>
+    </div>
+
+    <!-- Title / end overlay, over the live table -->
+    <div id="overlay">
+      <div id="overlayCard">
+        <div id="overlaySuits">
+          <span class="suit-ember">◆</span><span class="suit-tide">●</span><span class="suit-thorn">▲</span><span class="suit-star">★</span>
+        </div>
+        <h1 id="overlayTitle">EMBER <span class="amp">&amp;</span> TIDE</h1>
+        <p id="overlaySub">
+          A card duel of fire, water, thorn and starlight.<br>
+          Outplay Captain Vesk — first to drop the other to <b>0 HP</b> wins.
+        </p>
+        <div id="howto">
+          <div><b>⚡ Energy</b> refills each round (3→6). Cards cost 1–4.</div>
+          <div><b>◆●▲</b> Counter the foe's last suit for <b>+3 power</b>. ★ is wild.</div>
+          <div><b>Resonance:</b> chain the same suit for <b>+2</b> each — three in a row is a <b>FLARE!</b></div>
+          <div><b>Strike</b> damages · <b>Guard</b> shields · <b>Mend</b> heals · <b>Surge</b> draws + energy.</div>
+        </div>
+        <div id="diffRow">
+          <span>Opponent:</span>
+          <button class="diffBtn" data-diff="easy">Easy</button>
+          <button class="diffBtn selected" data-diff="normal">Normal</button>
+          <button class="diffBtn" data-diff="hard">Hard</button>
+        </div>
+        <button id="playBtn">▶&nbsp; PLAY THE DUEL</button>
+        <div id="overlayFoot">Mouse or keys 1–5 · Enter ends turn · H help · M sound</div>
+      </div>
+    </div>
+
+    <div id="helpPanel" hidden>
+      <h2>How to play</h2>
+      <ul>
+        <li>Each round your energy refills and grows: 3, 4, 5, then 6. Unspent energy is lost.</li>
+        <li>Click a card (or press its number) to play it. Play as many as you can afford, then <b>End Turn</b>.</li>
+        <li><b>Strike</b> deals its value as damage (shield absorbs first). <b>Guard</b> adds shield. <b>Mend</b> heals. <b>Surge</b> draws cards and gains energy.</li>
+        <li><b>Counter:</b> Ember ◆ beats Thorn ▲, Thorn beats Tide ●, Tide beats Ember. Countering Vesk's last-played suit adds +3 power. Star ★ counters anything for +2.</li>
+        <li><b>Resonance:</b> playing the same suit as your previous card this turn adds +2. A third in a row triggers a <b>FLARE</b>: +4 bonus damage.</li>
+        <li>Breaking a shield exactly or through it is a <b>SHATTER</b>: +2 score and Vesk loses 1 energy next round.</li>
+        <li>Score = damage dealt + bonuses. Win by reducing Vesk to 0 HP before he does the same to you.</li>
+      </ul>
+      <button id="closeHelp">Back to the duel</button>
+    </div>
+
+    <p id="status" role="status" aria-live="polite"></p>
+  </div>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
